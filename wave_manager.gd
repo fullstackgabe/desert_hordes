@@ -41,7 +41,6 @@ var _trickle_t  := 0.0
 
 func _ready() -> void:
 	add_to_group("wave_manager")
-	wave = Balance.i("start_wave")   ## > 1 só para testar
 	_pick_grenade_waves()
 	call_deferred("_spawn_wave")
 	Sfx.stop_music()   ## música só na tela inicial (usuário 14/12)

@@ -19,7 +19,7 @@ const TABS := [
 	["JOGADOR", [
 		["Atributos", Vector2(90, 180), 300.0, ["hp", "speed", "bullet_dmg", "fire_rate", "regen_hp", "regen_rate", "resistance", "min_damage"]],
 		["Experiência", Vector2(680, 180), 300.0, ["xp_kill", "xp_first", "xp_growth"]],
-		["Início da partida", Vector2(680, 368), 300.0, ["start_wave", "start_level"]],
+		["Início da partida", Vector2(680, 368), 300.0, ["start_level"]],
 	]],
 	["UPGRADES", [
 		["Cartas", Vector2(90, 180), 330.0, ["up_speed", "up_force", "up_res", "up_res_hp", "up_fire", "up_regen", "up_regen_cut"]],

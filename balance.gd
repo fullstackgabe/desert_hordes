@@ -20,7 +20,6 @@ const SPEC := {
 	"xp_first":      ["Experiência para o nível 2", 60, 10, 2000, 10, ""],
 	"xp_growth":     ["Cada nível pede mais", 25, 0, 200, 5, "%"],
 
-	"start_wave":    ["Horda", 1, 1, 10, 1, ""],
 	"start_level":   ["Nível do jogador", 1, 1, 30, 1, ""],
 
 	"up_speed":      ["Velocidade", [10, 12, 15], 0, 200, 1, ""],

@@ -1,10 +1,19 @@
 extends "res://enemy.gd"
 ## Anúbis, chefe da última horda (10). Persegue o jogador e, a cada `Balance.boss_charge` s,
-## para, se agacha tremendo (aviso) e investe em linha reta na direção travada no aviso.
+## para, se agacha tremendo (aviso) e salta em linha reta para a frente do jogador, no caminho dele.
 
 const BOSS_SCALE   := 2.6
 const WARN_TIME    := 0.8
-const CHARGE_TIME  := 0.7
+
+## Salto (usuário 28/12): cai na frente do jogador, na direção em que ele anda; só escapa quem muda de rumo.
+## A mira trava AIM_LOCK s antes de saltar: é o tempo de reação, junto com o voo.
+const JUMP_RANGE   := 850.0   # distância máxima para começar o salto
+const JUMP_MIN_T   := 0.45    # voo mais curto (de perto ele salta mais devagar)
+const JUMP_MAX_T   := 0.9     # voo mais longo (de longe ele salta mais rápido)
+const JUMP_LEAD    := 60.0    # cai isto à frente do jogador
+const JUMP_SHORT   := 10.0    # jogador parado: cai isto antes dele
+const AIM_LOCK     := 0.25
+const UNCROUCH     := 0.12    # volta da agachada ao tamanho normal, sem esticar
 
 ## Fúria: com pouca vida fica mais rápido, investe mais vezes e avisa por menos tempo (usuário 15/12).
 ## (quando começa, velocidade e intervalos: `rage_*` em `Balance`)
@@ -35,6 +44,9 @@ var _attack_dir  := Vector2.ZERO
 var _swung       := false
 var _struck      := false
 var _charge_dir  := Vector2.ZERO
+var _charge_vel  := Vector2.ZERO
+var _charge_time := 0.0
+var _aimed       := false
 
 func _ready() -> void:
 	speed_multiplier = chase_speed / BASE_SPEED
@@ -108,28 +120,32 @@ func _physics_process(delta: float) -> void:
 			$Visual.flip_h = false   ## o Anúbis tem sprite próprio para leste
 			if _attack_cd <= 0.0 and _to_player().length() < ATTACK_START:
 				_start_attack()
-			elif _state_t <= 0.0 and _player_distance() < 600.0:
+			elif _state_t <= 0.0 and _player_distance() < JUMP_RANGE:
 				_start_warn()
 			return
 		State.WARN:
+			if not _aimed:
+				_face(_to_player().normalized())
+				if _state_t <= AIM_LOCK:
+					_aim_jump()
 			_crouch()
 			if _state_t <= 0.0:
 				_state = State.CHARGE
-				_state_t = CHARGE_TIME
+				_state_t = _charge_time
+				_swung = false
 				Sfx.play("boss_charge", 0.0, 0.08)
-				$Visual.position = Vector2.ZERO
-				$Visual.scale = Vector2(0.94, 1.08)   ## esticado no salto
-				$Visual.speed_scale = 2.5
+				## ergue o machado no ar, no ritmo do voo: a lâmina desce quando ele cai (usuário 28/12)
+				$Visual.speed_scale = ATTACK_HIT_FRAME / (ATTACK_FPS * _charge_time)
+				$Visual.play("attack_" + _facing)
 		State.CHARGE:
-			velocity = _charge_dir * Balance.f("boss_jump")
+			_squash(0.18 * (1.0 - clampf((_charge_time - _state_t) / UNCROUCH, 0.0, 1.0)))
+			velocity = _charge_vel
 			move_and_slide()
-			_facing = CharacterAnim.update_anim($Visual, _charge_dir, _facing)
+			if not _swung and _state_t <= SWING_LEAD:
+				_swung = true
+				Sfx.play("boss_axe", 0.0, 0.05)
 			if _state_t <= 0.0:
-				_state = State.CHASE
-				$Visual.scale = Vector2.ONE
-				_state_t = _charge_every()
-				modulate = Color.WHITE
-				$Visual.speed_scale = 1.6 if _raging else 1.0
+				_land()
 		State.ATTACK:
 			_attack(delta)
 			return
@@ -160,6 +176,20 @@ func _start_attack() -> void:
 	$Visual.speed_scale = _attack_rate
 	$Visual.play("attack_" + _facing)
 
+## Cai já batendo, com o jogador perto ou não; se ele estiver ao alcance, vira para o lado dele.
+func _land() -> void:
+	_squash(0.0)
+	velocity = Vector2.ZERO
+	_start_attack()
+	_swung = true
+	if _to_player().length() >= ATTACK_REACH:
+		_attack_dir = _charge_dir
+		_facing = CharacterAnim.update_anim($Visual, _attack_dir, _facing)
+		$Visual.play("attack_" + _facing)
+	_attack_t = ATTACK_HIT_FRAME / (ATTACK_FPS * _attack_rate)
+	$Visual.set_frame_and_progress(ATTACK_HIT_FRAME, 0.0)
+	_state_t = _charge_every()
+
 func _attack(delta: float) -> void:
 	_attack_t += delta
 	var hit_at: float = ATTACK_HIT_FRAME / (ATTACK_FPS * _attack_rate)
@@ -179,19 +209,39 @@ func _charge_every() -> float:
 	return Balance.f("rage_charge" if _raging else "boss_charge")
 
 func _start_warn() -> void:
-	var player = get_tree().get_first_node_in_group("player")
 	_state = State.WARN
 	_state_t = RAGE_WARN if _raging else WARN_TIME
-	_charge_dir = global_position.direction_to(player.global_position)
-	_facing = CharacterAnim.update_anim($Visual, _charge_dir, _facing)
+	_aimed = false
+	_face(_to_player().normalized())
+
+func _face(dir: Vector2) -> void:
+	_facing = CharacterAnim.update_anim($Visual, dir, _facing)
 	$Visual.play("idle_" + _facing)
+
+## Onde o jogador vai estar quando ele cair, mais JUMP_LEAD no rumo em que anda. O tempo de voo depende
+## da distância e a distância do tempo de voo: algumas voltas bastam para acertar os dois.
+func _aim_jump() -> void:
+	_aimed = true
+	var to := _to_player()
+	var run: Vector2 = get_tree().get_first_node_in_group("player").velocity
+	var lead := run.normalized() * JUMP_LEAD if run.length() > 20.0 else -to.limit_length(JUMP_SHORT)
+	var jump := to
+	for i in 6:
+		_charge_time = clampf(jump.length() / Balance.f("boss_jump"), JUMP_MIN_T, JUMP_MAX_T)
+		jump = to + run * (maxf(_state_t, 0.0) + _charge_time) + lead
+	_charge_vel = jump / _charge_time
+	_charge_dir = jump.normalized()
+	_face(_charge_dir)
 
 ## Agacha e treme cada vez mais até saltar. O pé fica no lugar.
 func _crouch() -> void:
 	var k := 1.0 - clampf(_state_t / (RAGE_WARN if _raging else WARN_TIME), 0.0, 1.0)
-	var squash := 0.18 * minf(k * 2.0, 1.0)
-	$Visual.scale = Vector2(1.0 + squash * 0.6, 1.0 - squash)
-	$Visual.position = Vector2(randf_range(-1.0, 1.0) * k, 28.0 * squash)
+	_squash(0.18 * minf(k * 2.0, 1.0))
+	$Visual.position.x = randf_range(-1.0, 1.0) * k
+
+func _squash(amount: float) -> void:
+	$Visual.scale = Vector2(1.0 + amount * 0.6, 1.0 - amount)
+	$Visual.position = Vector2(0.0, 28.0 * amount)
 
 func _player_distance() -> float:
 	var player = get_tree().get_first_node_in_group("player")
@@ -230,7 +280,7 @@ func _start_rage() -> void:
 	_flash_mat.set_shader_parameter("rage", 1.0)
 	speed_multiplier = Balance.f("rage_speed") / BASE_SPEED
 	_state_t = minf(_state_t, _charge_every())
-	if _state != State.ATTACK:
+	if _state != State.ATTACK and _state != State.CHARGE:
 		$Visual.speed_scale = maxf($Visual.speed_scale, 1.6)
 	var fade := Gradient.new()   ## fumaça vermelha
 	fade.set_color(0, Color(0.75, 0.02, 0.05, 0.7))
