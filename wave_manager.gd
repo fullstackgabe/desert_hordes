@@ -232,6 +232,19 @@ func ahead_point() -> Vector2:
 	var ang: float = player.velocity.angle() + randf_range(-TRICKLE_SPREAD, TRICKLE_SPREAD) / 2.0
 	return player.global_position + Vector2.RIGHT.rotated(ang) * _ring()
 
+## Para quem ficou para trás: lugar livre à frente do jogador, num leque mais aberto que o das levas
+## (vêm várias juntas). Sem lugar à frente, qualquer lado.
+const AHEAD_SPREAD := deg_to_rad(120.0)
+
+func free_spot_ahead() -> Vector2:
+	var player = get_tree().get_first_node_in_group("player")
+	for i in 12:
+		var ang: float = player.velocity.angle() + randf_range(-AHEAD_SPREAD, AHEAD_SPREAD) / 2.0
+		var p: Vector2 = player.global_position + Vector2.RIGHT.rotated(ang) * _ring()
+		if is_spot_free(p):
+			return p
+	return _free_spot(spawn_point_near_player())
+
 ## Leva aos poucos: sorteia frente ou atrás de para onde o jogador anda (parado = qualquer lado).
 func _trickle_position() -> Vector2:
 	var player = get_tree().get_first_node_in_group("player")

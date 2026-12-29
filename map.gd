@@ -58,7 +58,8 @@ const CLEARANCE   := 22.0     # folga até o obstáculo (corpo do Anúbis = 18 p
 var _astar: AStarGrid2D
 var _grid_center := Vector2.INF
 
-func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+## `careful`: passa pelo centro de cada célula, sem cortar quina (múmia que ficou presa).
+func find_path(from: Vector2, to: Vector2, careful := false) -> PackedVector2Array:
 	if _grid_center.distance_to(to) > REBUILD_AT:
 		_rebuild_grid(to)
 	var a := _cell(from)
@@ -76,7 +77,7 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 		return PackedVector2Array([from, to])
 	## corta caminho: vai direto ao ponto mais longe que dá para ver daqui
 	var next := 1
-	for i in range(mini(ids.size() - 1, 24), 1, -1):
+	for i in range(0 if careful else mini(ids.size() - 1, 24), 1, -1):
 		if _line_clear(from, _cell_center(ids[i])):
 			next = i
 			break

@@ -19,7 +19,6 @@ var _damage_cooldown  := 0.0
 var _player_in_area   := false
 
 const DAMAGE_INTERVAL := 1.0
-const MUMMY_LAYER     := 8
 const BODY_SCALE      := 1.7
 ## Uma múmia só, de um tamanho só (~79 px; o herói tem ~74), em duas cores sorteadas, mesma força (usuário 16/12).
 ## scale: tamanho do desenho; down: desce o desenho até o pé cair na colisão; hit/hit_y: área de acerto (cabeça aos pés).
@@ -29,10 +28,10 @@ static var _hit_shapes := {}
 static var _frames    := {}   ## SpriteFrames prontos por arte (todas as múmias usam o mesmo)
 var art := ""
 const GHOST_TIME      := 1.5
-var _ghost_t := 0.0    ## > 0: atravessando as outras múmias para desencalhar
+var _ghost_t := 0.0    ## > 0: seguindo a rota célula a célula, sem esbarrar, para desencalhar
 ## Mapa infinito: múmia que ficou muito para trás reaparece em volta do jogador.
 const RELOCATE_EXTRA := 290.0   ## px além do anel onde as múmias nascem (1050 em 16:9; era 1400: ficavam fora da tela e a horda nunca acabava, usuário 14/12)
-const STUCK_LIMIT := 1.0     ## s quase parada querendo andar = presa num obstáculo (usuário 14/12)
+const STUCK_LIMIT := 1.0     ## s sem sair do lugar querendo andar = presa num obstáculo (usuário 14/12)
 var _stuck_t := 0.0
 
 func _ready() -> void:
@@ -151,13 +150,39 @@ func _refresh_path() -> void:
 	if wm and global_position.distance_to(player.global_position) > wm.ring_min() + RELOCATE_EXTRA:
 		global_position = wm._free_spot(wm.ahead_point())
 		reset_physics_interpolation()   ## reaparece na FRENTE de quem está correndo, em lugar livre
+	if wm and _left_behind(player):
+		_behind_t = 0.0
+		_moved_t = AHEAD_COOLDOWN
+		global_position = wm.free_spot_ahead()
+		reset_physics_interpolation()
+		_track_from = global_position
 	## a rota é dos pés (onde fica a colisão), de pé a pé; volta para a posição do nó
 	var feet: Vector2 = $CollisionShape2D.position * scale
 	var player_feet: Vector2 = player.get_node("CollisionShape2D").global_position
-	var new_path: PackedVector2Array = Transform2D(0.0, -feet) * map.find_path(global_position + feet, _side_spot(player_feet, map))
+	var new_path: PackedVector2Array = Transform2D(0.0, -feet) * map.find_path(global_position + feet, _side_spot(player_feet, map), _ghost_t > 0.0)
 	if not new_path.is_empty():
 		_path       = new_path
 		_path_index = 1
+
+## Ficou para trás, fora da tela, com o jogador correndo para longe dela: reaparece na frente dele
+## (usuário 28/12: "não ficar aquela horda imensa acumulada"). O descanso entre duas vezes evita que
+## ficar indo e voltando segure a horda longe para sempre.
+const BEHIND_TIME    := 0.5
+const AHEAD_COOLDOWN := 4.0
+const OFFSCREEN      := 70.0   # folga além da borda: o corpo todo já saiu
+var _behind_t := 0.0
+var _moved_t  := 0.0
+
+func _left_behind(player: Node2D) -> bool:
+	_moved_t -= PATH_REFRESH
+	var run: Vector2 = player.velocity
+	var away := global_position - player.global_position
+	if run.length() < 1.0 or away.normalized().dot(run.normalized()) > -0.2 \
+			or player.screen_rect().grow(OFFSCREEN).has_point(global_position):
+		_behind_t = 0.0
+		return false
+	_behind_t += PATH_REFRESH
+	return _behind_t >= BEHIND_TIME and _moved_t <= 0.0
 
 func _follow_path() -> void:
 	if _in_place() or _path.is_empty() or _path_index >= _path.size():
@@ -185,32 +210,46 @@ func _follow_path() -> void:
 	_check_stuck(before, vel)
 	_facing = CharacterAnim.update_anim($Visual, vel, _facing)
 
-## Rede de segurança: 1 s quase parada querendo andar. Longe do jogador reaparece em lugar livre fora
-## da tela; perto, atravessa as outras múmias por um tempo (era o amontoado que prendia).
+## Rede de segurança: a cada STUCK_LIMIT s vê quanto ela saiu do lugar (ir e voltar na quina de um objeto
+## conta como presa, usuário 28/12). Longe do jogador reaparece em lugar livre fora da tela; perto, segue
+## célula a célula pelo caminho livre, sem esbarrar em nada, por um tempo.
+var _track_from := Vector2.INF
+var _track_want := 0.0
+
 func _check_stuck(before: Vector2, vel: Vector2) -> void:
 	var dt := get_physics_process_delta_time()
 	if _ghost_t > 0.0:
 		_ghost_t -= dt
 		if _ghost_t <= 0.0:
-			collision_mask |= MUMMY_LAYER
-	if _to_player().length() < 170.0:
+			collision_mask = _solid_mask
+	if _track_from == Vector2.INF or _to_player().length() < 170.0:
 		_stuck_t = 0.0   ## fila em volta do jogador: parada é normal
+		_track_want = 0.0
+		_track_from = before
 		return
-	if global_position.distance_to(before) < vel.length() * dt * 0.25:
-		_stuck_t += dt
-	else:
-		_stuck_t = maxf(0.0, _stuck_t - dt)
+	_stuck_t += dt
+	_track_want += vel.length() * dt
 	if _stuck_t < STUCK_LIMIT:
 		return
+	var stuck := global_position.distance_to(_track_from) < _track_want * 0.25
 	_stuck_t = 0.0
+	_track_want = 0.0
+	_track_from = global_position
+	if not stuck:
+		return
 	var player = get_tree().get_first_node_in_group("player")
 	var wm = get_tree().get_first_node_in_group("wave_manager")
 	if player and wm and global_position.distance_to(player.global_position) > 700.0:
 		global_position = wm._free_spot(wm.spawn_point_near_player())
 		reset_physics_interpolation()
-	elif collision_mask & MUMMY_LAYER:
-		collision_mask &= ~MUMMY_LAYER
+		_track_from = global_position
+	elif _ghost_t <= 0.0:
+		_solid_mask = collision_mask
+		collision_mask = 0
 		_ghost_t = GHOST_TIME
+		_path_timer = PATH_REFRESH   ## rota nova já no próximo quadro
+
+var _solid_mask := 0
 
 # --- Vida e dano ---
 

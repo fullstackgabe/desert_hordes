@@ -53,6 +53,11 @@ func _ready() -> void:
 	super()
 	scale = Vector2(BOSS_SCALE, BOSS_SCALE)
 	add_to_group("boss")
+	## o y-sort compara o nó, que nos outros fica 40 px acima do pé; no Anúbis ficava 73 e a pirâmide
+	## passava por cima dele estando atrás (usuário 28/12): sobe o corpo todo em relação ao nó
+	$CollisionShape2D.position.y -= LIFT
+	$HitArea.position.y -= LIFT
+	$Visual.offset.y -= LIFT
 	side_dist = 85.0
 	_add_smoke()
 	_flash_mat = ShaderMaterial.new()
@@ -76,7 +81,7 @@ func _add_smoke() -> void:
 	p.local_coords = false   ## fica para trás quando ele anda: vira um rastro
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	p.emission_rect_extents = Vector2(13, 20)
-	p.position = Vector2(0, 6)
+	p.position = Vector2(0, 6.0 - LIFT)
 	p.direction = Vector2.UP
 	p.spread = 25.0
 	p.gravity = Vector2(0, -30)
@@ -120,7 +125,7 @@ func _physics_process(delta: float) -> void:
 			$Visual.flip_h = false   ## o Anúbis tem sprite próprio para leste
 			if _attack_cd <= 0.0 and _to_player().length() < ATTACK_START:
 				_start_attack()
-			elif _state_t <= 0.0 and _player_distance() < JUMP_RANGE:
+			elif _state_t <= 0.0 and _player_distance() < JUMP_RANGE and _path_open():
 				_start_warn()
 			return
 		State.WARN:
@@ -128,6 +133,8 @@ func _physics_process(delta: float) -> void:
 				_face(_to_player().normalized())
 				if _state_t <= AIM_LOCK:
 					_aim_jump()
+					if _state != State.WARN:
+						return
 			_crouch()
 			if _state_t <= 0.0:
 				_state = State.CHARGE
@@ -150,6 +157,10 @@ func _physics_process(delta: float) -> void:
 			_attack(delta)
 			return
 	_contact_damage(delta)
+
+## O Anúbis persegue e salta de longe: só volta para perto pela regra antiga, muito longe.
+func _left_behind(_player: Node2D) -> bool:
+	return false
 
 func _lunge(_dir: Vector2) -> void:
 	pass   ## quem bate é o machado
@@ -229,9 +240,59 @@ func _aim_jump() -> void:
 	for i in 6:
 		_charge_time = clampf(jump.length() / Balance.f("boss_jump"), JUMP_MIN_T, JUMP_MAX_T)
 		jump = to + run * (maxf(_state_t, 0.0) + _charge_time) + lead
+	var free := _free_length(jump)
+	if free < jump.length():
+		if free < JUMP_MIN:
+			_state = State.CHASE   ## objeto logo à frente: desiste e contorna andando
+			_state_t = JUMP_RETRY
+			_squash(0.0)
+			return
+		jump = jump.limit_length(free)
+		_charge_time = clampf(free / Balance.f("boss_jump"), JUMP_MIN_T, JUMP_MAX_T)
 	_charge_vel = jump / _charge_time
 	_charge_dir = jump.normalized()
 	_face(_charge_dir)
+
+## Salto só com o caminho livre (usuário 28/12: "entra nos tiles do mapa quando dá um pulo"; é um salto
+## reto para a frente, NÃO por cima do cenário). Batia no objeto, escorregava pela borda e parava atrás do
+## desenho. Com objeto no meio ele contorna andando e salta quando abrir; se o jogador correr para trás de
+## um durante o aviso, para antes de encostar.
+const JUMP_MIN   := 120.0   # salto mais curto que isto não vale a pena
+const JUMP_RETRY := 0.3     # s até tentar de novo
+
+func _path_open() -> bool:
+	var to := _to_player()
+	if _free_length(to.limit_length(maxf(to.length() - 60.0, 0.0))) >= to.length() - 60.0:
+		return true
+	_state_t = JUMP_RETRY
+	return false
+
+## Quanto dá para andar em linha reta, dos pés até o fim de `jump`, sem entrar em objeto nenhum.
+func _free_length(jump: Vector2) -> float:
+	var feet: Vector2 = $CollisionShape2D.global_position
+	var steps := maxi(1, ceili(jump.length() / 15.0))
+	for i in range(1, steps + 1):
+		if _on_scenery(feet + jump * i / steps):
+			return maxf(0.0, jump.length() * (i - 1) / steps - 15.0)   ## folga: o voo passa um quadro do ponto
+	return jump.length()
+
+## Pés neste ponto encostam na colisão de um objeto ou ficam escondidos atrás do desenho da pirâmide.
+func _on_scenery(p: Vector2) -> bool:
+	var box := RectangleShape2D.new()
+	box.size = Vector2(70, 34)
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = box
+	q.transform = Transform2D(0.0, p)
+	q.collision_mask = 1 | 16
+	if not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return true
+	for prop in get_tree().get_nodes_in_group("prop"):
+		if prop.get_meta("radius", 0.0) < 100.0 or prop.collision_layer == 16:
+			continue
+		var d: Vector2 = p - prop.get_meta("base")
+		if d.y < 0.0 and d.y > -384.0 and absf(d.x) < 240.0 * (1.0 + d.y / 384.0) + 40.0:
+			return true
+	return false
 
 ## Agacha e treme cada vez mais até saltar. O pé fica no lugar.
 func _crouch() -> void:
@@ -241,7 +302,44 @@ func _crouch() -> void:
 
 func _squash(amount: float) -> void:
 	$Visual.scale = Vector2(1.0 + amount * 0.6, 1.0 - amount)
-	$Visual.position = Vector2(0.0, 28.0 * amount)
+	$Visual.position = Vector2(0.0, (28.0 - LIFT) * amount)
+
+## A pirâmide é desenhada em faixas, cada uma ordenada pela própria base; ele é tão largo que, na frente de
+## uma face, as faixas mais ao centro (base mais baixa) cortavam o corpo dele. Com ele na frente, as faixas
+## que encostam no desenho dele vão para trás dele; só muda a ordem, não o desenho.
+const LIFT       := 28.0 - 40.0 / BOSS_SCALE   # sola do pé em y 28
+const HALF_WIDTH := 150.0   # metade do desenho com o machado erguido
+
+func _process(_delta: float) -> void:
+	_sort_pyramids(true)
+
+func _exit_tree() -> void:
+	_sort_pyramids(false)
+
+func _sort_pyramids(on: bool) -> void:
+	for body in get_tree().get_nodes_in_group("prop"):
+		var strips: Array = body.get_children().filter(func(c: Node) -> bool: return c.has_meta("sort_y"))
+		if strips.is_empty():
+			continue
+		var front := false
+		if on and absf(global_position.x - body.global_position.x) < 260.0 + HALF_WIDTH:
+			## a faixa da coluna dele (ou a quina mais perto) diz se ele está na frente
+			var near: Node2D = strips[0]
+			for s in strips:
+				if absf(_strip_x(s) - global_position.x) < absf(_strip_x(near) - global_position.x):
+					near = s
+			front = global_position.y > body.global_position.y + float(near.get_meta("sort_y"))
+		for s in strips:
+			var y: float = s.get_meta("sort_y")
+			if front and absf(_strip_x(s) - global_position.x) < HALF_WIDTH:
+				y = minf(y, global_position.y - body.global_position.y - 16.0)   ## folga de um quadro de salto
+			if s.position.y != y:
+				s.get_child(0).position.y += s.position.y - y
+				s.position.y = y
+
+func _strip_x(strip: Node2D) -> float:
+	var art: Sprite2D = strip.get_child(0)
+	return art.global_position.x + art.region_rect.size.x * art.scale.x / 2.0
 
 func _player_distance() -> float:
 	var player = get_tree().get_first_node_in_group("player")

@@ -269,6 +269,7 @@ func _sliced_sprite(b: Node2D, tex: Texture2D, scale_k: float, base_px: float) -
 		s.scale = Vector2.ONE * scale_k
 		s.position = origin + Vector2(x0 * scale_k, 0) - strip.position
 		strip.add_child(s)
+		strip.set_meta("sort_y", strip.position.y)
 		b.add_child(strip)
 
 func _ground_sprite(b: Node2D, tex: Texture2D, scale_k: float, base_px: float) -> void:
