@@ -53,7 +53,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open(true)
 
-## `by_keys`: aberto por teclado/controle já marca "Continuar o jogo"; por mouse ou toque, nada marcado.
+## `by_keys`: aberto por teclado/controle já marca "Resume game"; por mouse ou toque, nada marcado.
 func _open(by_keys: bool) -> void:
 	if _modal or get_tree().paused:
 		return
@@ -71,15 +71,15 @@ func _open(by_keys: bool) -> void:
 	box.add_theme_stylebox_override("panel", Styles.bordered(Color(0.1, 0.07, 0.03), Color(0.5, 0.37, 0.12), 10, 3))
 	_modal.add_child(box)
 	var title := Label.new()
-	title.text = "JOGO PAUSADO"
+	title.text = "GAME PAUSED"
 	title.position = Vector2(0, 28)
 	title.size = Vector2(380, 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", GOLD)
 	box.add_child(title)
-	_stay = _button(box, "Continuar o jogo", 100, Color(0.3, 0.21, 0.07), _close)
-	var leave := _button(box, "Sair para o menu", 174, Color(0.6, 0.15, 0.1), _leave)
+	_stay = _button(box, "Resume game", 100, Color(0.3, 0.21, 0.07), _close)
+	var leave := _button(box, "Quit to menu", 174, Color(0.6, 0.15, 0.1), _leave)
 	for side in [SIDE_TOP, SIDE_BOTTOM]:
 		_stay.set_focus_neighbor(side, _stay.get_path_to(leave))
 		leave.set_focus_neighbor(side, leave.get_path_to(_stay))

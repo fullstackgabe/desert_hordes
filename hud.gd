@@ -75,7 +75,7 @@ func add_xp(amount: int) -> void:
 func _level_up() -> void:
 	_xp_needed = int(_xp_needed * (1.0 + Balance.pct("xp_growth")))
 	level     += 1
-	level_label.text = "Nível %d" % level
+	level_label.text = tr("Level %d") % level
 	_pending_levels += 1
 	PlayerStats.auto_level_up()
 	add_max_hp(Balance.i("auto_hp"))
@@ -111,7 +111,7 @@ func show_boss(max_hp: int) -> void:
 	_boss_box.offset_left = -218.0; _boss_box.offset_right = 218.0
 	_boss_box.offset_top = 44.0
 	var title := Label.new()
-	title.text = "ANÚBIS"
+	title.text = "ANUBIS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", Color(0.9, 0.75, 0.3))
@@ -148,14 +148,14 @@ func hide_boss() -> void:
 
 func set_wave(n: int) -> void:
 	_wave = n
-	wave_label.text = "Horda %d" % n
+	wave_label.text = tr("Horde %d") % n
 
 # --- Fim de jogo (derrota e vitória) ---
 
 func _game_over() -> void:
 	## conta a horda em que morreu, igual ao "Horda N" do topo (usuário 15/12)
-	_show_end("A MALDIÇÃO CONTINUA",
-		"Ela te alcançou na horda %d" % _wave if _wave < Balance.WAVES else "Ela te alcançou diante do Anúbis")
+	_show_end("THE CURSE GOES ON",
+		tr("It caught you in horde %d") % _wave if _wave < Balance.WAVES else "It caught you before Anubis")
 
 ## Limpou a última horda com o Anúbis morto (usuário 15/12).
 func victory() -> void:
@@ -165,7 +165,7 @@ func victory() -> void:
 	var modal = get_tree().get_first_node_in_group("upgrade_modal")
 	if modal:
 		modal.visible = false
-	_show_end("A MALDIÇÃO FOI QUEBRADA", "O deserto está em paz. Graças a você.")
+	_show_end("THE CURSE IS BROKEN", "The desert is at peace. Thanks to you.")
 
 ## Vitória e derrota iguais: título branco, frase dourada (usuário 16/12).
 func _show_end(title: String, text: String) -> void:

@@ -16,29 +16,29 @@ const BTN_W := 58.0       # largura do − e do +
 
 ## aba: blocos [título, posição, largura do nome, chaves]
 const TABS := [
-	["JOGADOR", [
-		["Atributos", Vector2(90, 180), 300.0, ["hp", "speed", "bullet_dmg", "fire_rate", "regen_hp", "regen_rate", "resistance", "min_damage"]],
-		["Experiência", Vector2(680, 180), 300.0, ["xp_kill", "xp_first", "xp_growth"]],
-		["Início da partida", Vector2(680, 368), 300.0, ["start_level"]],
+	["PLAYER", [
+		["Attributes", Vector2(90, 180), 300.0, ["hp", "speed", "bullet_dmg", "fire_rate", "regen_hp", "regen_rate", "resistance", "min_damage"]],
+		["Experience", Vector2(680, 180), 300.0, ["xp_kill", "xp_first", "xp_growth"]],
+		["Start of the game", Vector2(680, 368), 300.0, ["start_level"]],
 	]],
 	["UPGRADES", [
-		["Cartas", Vector2(90, 180), 330.0, ["up_speed", "up_force", "up_res", "up_res_hp", "up_fire", "up_regen", "up_regen_cut"]],
-		["Bônus por nível", Vector2(90, 497), 330.0, ["auto_hp", "auto_speed", "auto_regen"]],
+		["Cards", Vector2(90, 180), 330.0, ["up_speed", "up_force", "up_res", "up_res_hp", "up_fire", "up_regen", "up_regen_cut"]],
+		["Bonus per level", Vector2(90, 497), 330.0, ["auto_hp", "auto_speed", "auto_regen"]],
 	]],
-	["INIMIGOS", [
-		["Hordas", Vector2(90, 180), 330.0, ["mob_count", "mob_step", "mob_max", "mob_speed", "mob_speed_up", "mob_dmg", "mob_dmg_up", "mob_hp", "mob_hp_up", "grenades"]],
+	["ENEMIES", [
+		["Hordes", Vector2(90, 180), 330.0, ["mob_count", "mob_step", "mob_max", "mob_speed", "mob_speed_up", "mob_dmg", "mob_dmg_up", "mob_hp", "mob_hp_up", "grenades"]],
 	]],
-	["CHEFE", [
-		["Atributos", Vector2(90, 180), 330.0, ["boss_hp", "boss_dmg", "boss_speed", "boss_attack", "boss_charge", "boss_jump", "rage_at", "rage_speed", "rage_attack", "rage_charge"]],
-		["Reforços", Vector2(680, 180), 300.0, ["esc_count", "esc_step", "esc_speed", "esc_speed_up", "esc_speed_max", "esc_dmg", "esc_dmg_up", "esc_hp", "esc_hp_up", "esc_grenade"]],
+	["BOSS", [
+		["Attributes", Vector2(90, 180), 330.0, ["boss_hp", "boss_dmg", "boss_speed", "boss_attack", "boss_charge", "boss_jump", "rage_at", "rage_speed", "rage_attack", "rage_charge"]],
+		["Reinforcements", Vector2(680, 180), 300.0, ["esc_count", "esc_step", "esc_speed", "esc_speed_up", "esc_speed_max", "esc_dmg", "esc_dmg_up", "esc_hp", "esc_hp_up", "esc_grenade"]],
 	]],
-	["SONS", [
-		["Ambiente", Vector2(90, 180), 300.0, ["snd_music", "snd_wind"]],
-		["Efeitos", Vector2(680, 180), 300.0, ["snd_shoot", "snd_hit", "snd_die", "snd_hurt", "snd_level", "snd_bomb"]],
-		["Chefe", Vector2(90, 326), 300.0, ["snd_boss_in", "snd_boss_jump", "snd_boss_axe", "snd_boss_rage", "snd_boss_die"]],
+	["SOUNDS", [
+		["Ambience", Vector2(90, 180), 300.0, ["snd_music", "snd_wind"]],
+		["Effects", Vector2(680, 180), 300.0, ["snd_shoot", "snd_hit", "snd_die", "snd_hurt", "snd_level", "snd_bomb"]],
+		["Boss", Vector2(90, 326), 300.0, ["snd_boss_in", "snd_boss_jump", "snd_boss_axe", "snd_boss_rage", "snd_boss_die"]],
 	]],
 ]
-const TIER_NAMES := ["Nível 2 a 4", "Nível 5 a 8", "Nível 9 ou mais"]
+const TIER_NAMES := ["Level 2 to 4", "Level 5 to 8", "Level 9 and up"]
 
 
 ## Todas as abas em todas as versões, também no itch.io (usuário 16/12).
@@ -66,7 +66,7 @@ func _ready() -> void:
 	bg.color = Color(0.05, 0.03, 0.01)
 	add_child(bg)
 	Styles.fit_menu(self, bg)
-	_label(self, "CONFIGURAÇÕES", Vector2(0, 28), 1280, 40, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(self, "SETTINGS", Vector2(0, 28), 1280, 40, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(Styles.back_button(_go_back))
 	for t in _tabs.size():
 		var b := Button.new()
@@ -81,7 +81,7 @@ func _ready() -> void:
 		_tab_btns.append(b)
 	_hint = _label(self, "", Vector2(90, 664), 780, 16, DIM)
 	_reset = Button.new()
-	_reset.text = "Resetar tudo"
+	_reset.text = "Reset all"
 	_reset.size = Vector2(150, 44)
 	_reset.position = Vector2(1020, 654)
 	_reset.focus_mode = Control.FOCUS_NONE
@@ -124,7 +124,7 @@ func _show_tab(t: int) -> void:
 			_tab_btns[n].add_theme_color_override(c, GOLD if on else DIM)
 	for block in _tabs[t][1]:
 		_add_block(block)
-	if _tabs[t][0] == "INIMIGOS":
+	if _tabs[t][0] == "ENEMIES":
 		_add_preview(Vector2(715, 180))
 	_refresh()
 
@@ -174,8 +174,8 @@ func _add_cell(key: String, tier: int, pos: Vector2) -> void:
 
 ## Como fica cada horda com os valores escolhidos (a mesma conta que o jogo usa).
 func _add_preview(pos: Vector2) -> void:
-	_label(_page, "Resumo das hordas", pos, 500, 20, GOLD)
-	var heads := ["Horda", "Inimigos", "Velocidade", "Dano", "Vida"]
+	_label(_page, "Horde summary", pos, 500, 20, GOLD)
+	var heads := ["Horde", "Enemies", "Speed", "Damage", "Health"]
 	for c in heads.size():
 		_label(_page, heads[c], pos + Vector2(c * 94, 36), 90, 15, DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	for w in Balance.WAVES - 1:
@@ -189,11 +189,11 @@ func _add_preview(pos: Vector2) -> void:
 func _text(value: float, step: float) -> String:
 	if step >= 1.0:
 		return str(roundi(value))
-	return (("%.2f" if step < 0.1 else "%.1f") % value).replace(".", ",")
+	return Lang.decimal(("%.2f" if step < 0.1 else "%.1f") % value)
 
 func _value_text(value: float, spec: Array) -> String:
 	if spec[5] == "dB":
-		return "mudo" if value <= spec[2] else _text(value, spec[4]).trim_suffix(",0") + " dB"
+		return "muted" if value <= spec[2] else _text(value, spec[4]).trim_suffix(Lang.decimal(".0")) + " dB"
 	return _text(value, spec[4]) + (" " if spec[5] == "s" else "") + spec[5]
 
 func _refresh() -> void:
@@ -211,7 +211,7 @@ func _refresh() -> void:
 	_reset.mouse_default_cursor_shape = Control.CURSOR_ARROW if _reset.disabled else Control.CURSOR_POINTING_HAND
 	_paint(_reset, false)
 	_reset.add_theme_stylebox_override("disabled", Styles.flat(Color(0.1, 0.07, 0.04), 6))
-	_hint.text = "O som está desligado: ligue no botão à direita." if Sfx.muted and _tabs[_tab][0] == "SONS" else ""
+	_hint.text = "Sound is off: turn it on with the button on the right." if Sfx.muted and _tabs[_tab][0] == "SOUNDS" else ""
 
 func _paint(b: Button, armed: bool) -> void:
 	var col := Color(0.6, 0.15, 0.1) if armed else Color(0.3, 0.21, 0.07)

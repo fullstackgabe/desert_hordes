@@ -13,7 +13,7 @@ func _run():
 		spr(v, m % [d[2], "south"], Vector2(d[0], d[1]), 2.0)
 	spr(v, "res://characters/rick/south.png", Vector2(315, 388), 3.0)
 	var y := 22
-	for t in ["HORDAS", "DO DESERTO"]:
+	for t in ["DESERT", "HORDES"]:
 		var lb := Label.new(); lb.text = t; lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lb.position = Vector2(0, y); lb.size = Vector2(630, 100); y += 96
 		lb.add_theme_font_size_override("font_size", 88); lb.add_theme_color_override("font_color", Color(0.95, 0.78, 0.28)); lb.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.03)); lb.add_theme_constant_override("outline_size", 16); v.add_child(lb)
 	for i in 5: await process_frame

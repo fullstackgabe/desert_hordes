@@ -70,7 +70,7 @@ func _build_mute_button() -> void:
 	_mute_btn.custom_minimum_size = Vector2(48, 48)
 	_mute_btn.size = Vector2(48, 48)
 	_mute_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 12)
-	_mute_btn.tooltip_text = "Som ligado/desligado (M)"
+	_mute_btn.tooltip_text = "Sound on/off (M)"
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0.45)
 	sb.set_corner_radius_all(24)

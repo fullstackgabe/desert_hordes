@@ -139,7 +139,7 @@ func _ready() -> void:
 		var arrow: Control = _cards[i].get_node("VBox/Value/Arrow")
 		arrow.draw.connect(_draw_arrow.bind(arrow))
 		## um Selecionar em cada carta; só o da escolhida acende (usuário 22/12)
-		var btn := Styles.confirm_button("Selecionar", _confirm, Vector2(152, 44), 17)
+		var btn := Styles.confirm_button("Select", _confirm, Vector2(152, 44), 17)
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_tint_button(btn, colors[i])
 		var box := _cards[i].get_node("VBox")
@@ -202,7 +202,7 @@ func _show_values() -> void:
 	_set_value("ResCard", "%d" % [res], "%d" % [st.resistance])
 	var places := 2 if st.fire_rate >= 0.1 else 3
 	_set_value("FireCard", _num(fire, places, true) + "s", _num(st.fire_rate, places, true) + "s")
-	_set_value("RegenCard", "%d em %ss" % [hp, _num(rate, 1)], "%d em %ss" % [st.regen_hp, _num(st.regen_rate, 1)])
+	_set_value("RegenCard", tr("%d per %ss") % [hp, _num(rate, 1)], tr("%d per %ss") % [st.regen_hp, _num(st.regen_rate, 1)])
 	st.speed = speed
 	st.bullet_dmg = dmg
 	st.resistance = res
@@ -213,22 +213,22 @@ func _show_values() -> void:
 ## Número com vírgula; `fixed` mantém as casas (0,20), senão tira o ",0" que sobra.
 func _num(v: float, places: int, fixed := false) -> String:
 	var t := String.num(v, places).pad_decimals(places)
-	return (t if fixed else t.trim_suffix(".0")).replace(".", ",")
+	return Lang.decimal(t if fixed else t.trim_suffix(".0"))
 
 func show_modal(level: int) -> void:
 	_level = level
-	get_node("Control/Panel/Margin/VBox/Header/LevelBadge").text = "NÍVEL %d" % level
+	get_node("Control/Panel/Margin/VBox/Header/LevelBadge").text = tr("LEVEL %d") % level
 	## o que já veio com o nível, cada ganho com a sua cor (usuário 22/12)
 	var gains := get_node("Control/Panel/Margin/VBox/Header/Box/Gains")
-	gains.get_node("Hp").text    = "+%d de vida máxima" % Balance.i("auto_hp")
-	gains.get_node("Speed").text = "+%d de velocidade" % Balance.i("auto_speed")
-	gains.get_node("Regen").text = "+%d de cura" % Balance.i("auto_regen")
+	gains.get_node("Hp").text    = tr("+%d max health") % Balance.i("auto_hp")
+	gains.get_node("Speed").text = tr("+%d speed") % Balance.i("auto_speed")
+	gains.get_node("Regen").text = tr("+%d healing") % Balance.i("auto_regen")
 	var t := PlayerStats.tier(level)
-	_card_bonus("SpeedCard").text = "+%d de velocidade" % Balance.i("up_speed", t)
-	_card_bonus("ForceCard").text = "+%d de dano por bala" % Balance.i("up_force", t)
-	_card_bonus("ResCard").text   = "+%d defesa, +%d vida" % [Balance.i("up_res", t), Balance.i("up_res_hp", t)]
-	_card_bonus("FireCard").text  = "-%d%% de tempo entre tiros" % Balance.i("up_fire", t)
-	_card_bonus("RegenCard").text = "+%d cura, -%d%% de espera" % [Balance.i("up_regen", t), Balance.i("up_regen_cut", t)]
+	_card_bonus("SpeedCard").text = tr("+%d speed") % Balance.i("up_speed", t)
+	_card_bonus("ForceCard").text = tr("+%d damage per bullet") % Balance.i("up_force", t)
+	_card_bonus("ResCard").text   = tr("+%d defense, +%d health") % [Balance.i("up_res", t), Balance.i("up_res_hp", t)]
+	_card_bonus("FireCard").text  = tr("-%d%% time between shots") % Balance.i("up_fire", t)
+	_card_bonus("RegenCard").text = tr("+%d healing, -%d%% wait") % [Balance.i("up_regen", t), Balance.i("up_regen_cut", t)]
 	_show_values()
 	_select(-1)
 	visible = true

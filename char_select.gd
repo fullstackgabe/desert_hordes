@@ -2,8 +2,8 @@ extends Node2D
 
 # Lista de personagens disponíveis para seleção.
 const CHARS := [
-	{ "id": "rick",   "name": "Jack Harlow",  "desc": "Veio pelo ouro.\nFicou pela briga.", "sand_from": Vector2(40, 300), "oasis": true, "hero_dx": -30.0, "color": Color(0.3, 0.55, 1.0) },
-	{ "id": "evelyn", "name": "Nadia Farouk",  "desc": "Leu o aviso na tumba.\nEntrou mesmo assim.", "sand_from": Vector2(40, 300), "hero_dx": 0.0, "color": Color(1.0, 0.25, 0.25) },
+	{ "id": "rick",   "name": "Jack Harland",  "desc": "Came for the gold.\nStayed for the fight.", "sand_from": Vector2(40, 300), "oasis": true, "hero_dx": -30.0, "color": Color(0.3, 0.55, 1.0) },
+	{ "id": "evelyn", "name": "Nadia Farouk",  "desc": "Read the warning on the tomb.\nWent in anyway.", "sand_from": Vector2(40, 300), "hero_dx": 0.0, "color": Color(1.0, 0.25, 0.25) },
 ]
 
 var _selected_index := -1  # personagem destacado; -1 = nenhum (nada vem pré-selecionado, usuário 16/12)
@@ -35,7 +35,7 @@ func _add_background() -> void:
 
 func _add_title() -> void:
 	var lbl := Label.new()
-	lbl.text               = "ESCOLHER PERSONAGEM"
+	lbl.text               = "CHOOSE CHARACTER"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.size               = Vector2(1280, 70)
 	lbl.position           = Vector2(0, 26)
@@ -53,7 +53,7 @@ func _add_character_panels() -> void:
 
 func _add_hint_label() -> void:
 	var lbl := Label.new()
-	lbl.text                 = "Escolha seu personagem"   ## sem instrução de tecla (usuário 16/12)
+	lbl.text                 = "Pick your character"   ## sem instrução de tecla (usuário 16/12)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.size                 = Vector2(1280, 36)
 	lbl.position             = Vector2(0, 94)
@@ -72,7 +72,7 @@ var _confirm_btn: Button
 
 ## Sempre à vista; desativado e apagado até escolher alguém (usuário 16/12), aí acende suave.
 func _add_confirm_button() -> void:
-	_confirm_btn = Styles.confirm_button("INICIAR", _start_game)
+	_confirm_btn = Styles.confirm_button("START", _start_game)
 	_confirm_btn.position = CONFIRM_POS
 	add_child(_confirm_btn)
 
@@ -278,7 +278,7 @@ func _show_loading() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(bg)
 	var lbl := Label.new()
-	lbl.text = "Carregando..."
+	lbl.text = "Loading..."
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
