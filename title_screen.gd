@@ -109,31 +109,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _add_start_button() -> void:
 	var start := _menu_button("START GAME", 400, _go_to_char_select)
-	var config := _menu_button("SETTINGS", 480, _go_to_settings)
-	var language := _language_button(560)
-	var order := [start, config, language]
-	for n in order.size():   ## sem pai Control o Godot não acha o vizinho sozinho
-		order[n].set_focus_neighbor(SIDE_TOP, order[n].get_path_to(order[n - 1]))
-		order[n].set_focus_neighbor(SIDE_BOTTOM, order[n].get_path_to(order[(n + 1) % order.size()]))
+	var language := _menu_button("LANGUAGE", 480, _go_to_language)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:   ## sem pai Control o Godot não acha o vizinho sozinho
+		start.set_focus_neighbor(side, start.get_path_to(language))
+		language.set_focus_neighbor(side, language.get_path_to(start))
 	_start_btn = start
-
-## Troca o idioma; mostra o nome do outro idioma.
-func _language_button(y: float) -> Button:
-	var btn := Button.new()
-	btn.text = "English" if Lang.is_pt() else "Português"
-	btn.size = Vector2(160, 44)
-	btn.position = Vector2(560, y)
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_font_size_override("font_size", 18)
-	btn.add_theme_stylebox_override("normal", Styles.flat(Color(0, 0, 0, 0.45), 6))
-	for state in ["hover", "pressed"]:
-		btn.add_theme_stylebox_override(state, Styles.flat(Color(0, 0, 0, 0.65), 6))
-	btn.add_theme_stylebox_override("focus", Styles.bordered(Color.TRANSPARENT, Color("f3cd74"), 6, 2))
-	btn.pressed.connect(func() -> void:
-		Lang.toggle()
-		btn.text = "English" if Lang.is_pt() else "Português")
-	add_child(btn)
-	return btn
 
 func _menu_button(text: String, y: float, action: Callable) -> Button:
 	var btn := Button.new()
@@ -157,8 +137,8 @@ func _menu_button(text: String, y: float, action: Callable) -> Button:
 	add_child(btn)
 	return btn
 
-func _go_to_settings() -> void:
-	get_tree().change_scene_to_file("res://settings_screen.tscn")
+func _go_to_language() -> void:
+	get_tree().change_scene_to_file("res://language_screen.tscn")
 
 func _go_to_char_select() -> void:
 	get_tree().change_scene_to_file("res://char_select.tscn")

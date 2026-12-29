@@ -17,13 +17,12 @@ var _mute_btn: Button
 
 const SETTINGS := "user://audio.cfg"
 
-## som -> chave do volume dele em `Balance` (aba Sons das configurações)
+## som -> chave do volume dele em `Balance`
 const VOLUME_KEY := {
 	"shoot": "snd_shoot", "enemy_hit": "snd_hit", "enemy_die": "snd_die",
 	"player_hurt": "snd_hurt", "player_hurt_f": "snd_hurt", "level_up": "snd_level", "explosion": "snd_bomb",
 	"boss_spawn": "snd_boss_in", "boss_charge": "snd_boss_jump", "boss_axe": "snd_boss_axe", "boss_rage": "snd_boss_rage", "boss_die": "snd_boss_die",
 }
-var _sample_t := 0.0   # s até parar o vento da amostra
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   ## toca com o jogo pausado (modais, game over)
@@ -143,35 +142,16 @@ func play(name: String, extra_db := 0.0, pitch_jitter := 0.06) -> void:
 	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	p.play()
 
-## Volume real em dB do som; no mínimo das configurações fica mudo.
+## Volume em dB do som.
 func volume(key: String) -> float:
-	if key == "":
-		return 0.0
-	return -80.0 if Balance.f(key) <= Balance.SPEC[key][2] else Balance.f(key)
+	return Balance.f(key) if key else 0.0
 
-func update_music_volume() -> void:
-	_music.volume_db = volume("snd_music")
-
-## Toca uma amostra do volume mudado (a música já está tocando na tela; o vento sopra 2 s).
-func sample(key: String) -> void:
-	if key == "snd_wind":
-		if _wind == null or not _wind.playing:
-			play_wind()
-		set_wind(1.0)
-		_sample_t = 2.0
-	elif VOLUME_KEY.find_key(key):
-		play(VOLUME_KEY.find_key(key), 0.0, 0.0)
-
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if not _audio_unlocked:
 		_check_audio_unlock()
-	if _sample_t > 0.0:
-		_sample_t -= delta
-		if _sample_t <= 0.0:
-			stop_wind()
 
 func play_music(name := "music_menu") -> void:
-	update_music_volume()
+	_music.volume_db = volume("snd_music")
 	if _music.playing and _music.stream == _stream(name):
 		return
 	var s := _stream(name) as AudioStreamWAV
@@ -187,7 +167,6 @@ func play_wind() -> void:
 	var s := _stream("wind") as AudioStreamWAV
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(s.get_length() * s.mix_rate)
-	_sample_t = 0.0
 	if _wind == null:
 		_wind = AudioStreamPlayer.new()
 		add_child(_wind)
